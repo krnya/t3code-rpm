@@ -64,6 +64,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 
 asar, version, revision = sys.argv[1:]
@@ -76,6 +77,15 @@ with open(asar, "rb") as archive:
     manifest = json.loads(archive.read(entry["size"]))
 assert manifest["version"] == version, manifest["version"]
 modules = entries["node_modules"]["files"]
+if "onnxruntime-node" in modules:
+    # The RPM omits this private dependency. Verify the loader finds the bundled copy.
+    onnx = Path(asar + ".unpacked/node_modules/onnxruntime-node")
+    binding, = onnx.glob("bin/*/linux/x64/onnxruntime_binding.node")
+    libraries = subprocess.check_output(["ldd", binding], text=True, stderr=subprocess.STDOUT)
+    assert "not found" not in libraries, libraries
+    runtime, = [line.split()[2] for line in libraries.splitlines()
+                if line.strip().startswith("libonnxruntime.so.1 => ")]
+    assert Path(runtime).samefile(binding.with_name("libonnxruntime.so.1")), libraries
 for scope, sdk in (("@cursor", "sdk"), ("@anthropic-ai", "claude-agent-sdk")):
     assert not any(
         name == sdk or name.startswith(sdk + "-")

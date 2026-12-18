@@ -8,7 +8,7 @@
 %global __brp_strip_lto %{nil}
 # These are private Electron libraries, not system-wide ELF providers.
 %global __provides_exclude_from ^%{_libdir}/t3code/.*$
-%global __requires_exclude ^(lib(ffmpeg|EGL|GLESv2|vk_swiftshader|ggml[^.]*|transcribe|fff_c)[.]so([.]1)?[(])
+%global __requires_exclude ^(lib(ffmpeg|EGL|GLESv2|vk_swiftshader|ggml[^.]*|transcribe|fff_c)[.]so([.]1)?|libonnxruntime[.]so[.]1)[(]
 
 Name:           t3code
 Version:        @VERSION@
